@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-tasks_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-tasks_pass}
+      POSTGRES_DB: ${DB_NAME:-tasks}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - tasks-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${APP_NAME:-Task Tracker API}
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-tasks_user}
+      DB_PASSWORD: ${DB_PASSWORD:-tasks_pass}
+      DB_NAME: ${DB_NAME:-tasks}
+    ports:
+      - "${APP_PORT:-8080}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tasks-network
+
+volumes:
+  db-data:
+
+networks:
+  tasks-network:
+    driver: bridge
