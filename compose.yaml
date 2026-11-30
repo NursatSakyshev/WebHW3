@@ -17,7 +17,7 @@ services:
       retries: 10
 
   api:
-    build: .
+    build: ./backend
     restart: unless-stopped
     environment:
       APP_NAME: ${APP_NAME:-Task Tracker API}
@@ -27,11 +27,23 @@ services:
       DB_USER: ${DB_USER:-tasks_user}
       DB_PASSWORD: ${DB_PASSWORD:-tasks_pass}
       DB_NAME: ${DB_NAME:-tasks}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
     ports:
       - "${APP_PORT:-8080}:3000"
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - tasks-network
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - api
     networks:
       - tasks-network
 
